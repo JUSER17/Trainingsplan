@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Training">
+<meta name="theme-color" content="#0f0f0f">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Mein Trainingsplan</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.7.0/dist/tabler-icons.min.css">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #242424;
+    --surface3: #2e2e2e;
+    --border: rgba(255,255,255,0.08);
+    --border-strong: rgba(255,255,255,0.15);
+    --text: #f0f0f0;
+    --text-sec: #a0a0a0;
+    --text-muted: #666;
+    --accent: #4f8ef7;
+    --accent-bg: rgba(79,142,247,0.12);
+    --accent-border: rgba(79,142,247,0.3);
+    --green: #34d399;
+    --green-bg: rgba(52,211,153,0.1);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251,191,36,0.1);
+    --teal: #2dd4bf;
+    --teal-bg: rgba(45,212,191,0.1);
+    --coral: #f87171;
+    --radius: 10px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; overflow: hidden; }
+
+  .app-shell {
+    display: flex; flex-direction: column; height: 100dvh;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  /* Header */
+  .topbar {
+    padding: 16px 20px 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 0.5px solid var(--border);
+    flex-shrink: 0;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 10px; }
+  .topbar-icon { width: 34px; height: 34px; border-radius: 9px; background: var(--accent-bg); border: 0.5px solid var(--accent-border); display: flex; align-items: center; justify-content: center; }
+  .topbar-icon i { font-size: 18px; color: var(--accent); }
+  .topbar-title { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  .topbar-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .week-badge { background: var(--surface2); border: 0.5px solid var(--border); border-radius: 20px; padding: 4px 10px; font-size: 12px; color: var(--text-sec); }
+
+  /* Scroll content */
+  .scroll-area { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px 20px 20px; }
+
+  /* Tab bar */
+  .tab-bar {
+    display: flex; flex-shrink: 0;
+    background: var(--surface); border-top: 0.5px solid var(--border);
+    padding: 8px 0 calc(8px + var(--safe-bottom, 0px));
+  }
+  .tab-btn {
+    flex: 1; background: none; border: none; color: var(--text-muted);
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 4px 0; cursor: pointer; transition: color 0.15s; font-family: inherit;
+  }
+  .tab-btn i { font-size: 22px; }
+  .tab-btn span { font-size: 10px; font-weight: 500; }
+  .tab-btn.active { color: var(--accent); }
+
+  /* Sections */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Day selector */
+  .day-grid { display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .day-grid::-webkit-scrollbar { display: none; }
+  .day-pill {
+    flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    width: 56px; padding: 10px 6px; border-radius: var(--radius);
+    border: 0.5px solid var(--border); background: var(--surface); cursor: pointer;
+    transition: all 0.15s; font-family: inherit;
+  }
+  .day-pill.active { background: var(--accent-bg); border-color: var(--accent-border); }
+  .day-pill i { font-size: 18px; color: var(--text-muted); }
+  .day-pill.active i { color: var(--accent); }
+  .day-pill .day-name { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+  .day-pill.active .day-name { color: var(--accent); }
+
+  /* Workout card */
+  .card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .sport-icon { width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .sport-icon i { font-size: 22px; }
+  .si-run { background: var(--green-bg); } .si-run i { color: var(--green); }
+  .si-bike { background: var(--accent-bg); } .si-bike i { color: var(--accent); }
+  .si-swim { background: var(--teal-bg); } .si-swim i { color: var(--teal); }
+  .si-strength { background: var(--amber-bg); } .si-strength i { color: var(--amber); }
+  .si-rest { background: var(--surface2); } .si-rest i { color: var(--text-muted); }
+  .card-title { font-size: 16px; font-weight: 600; letter-spacing: -0.2px; }
+  .card-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  .exercise-list { list-style: none; }
+  .ex-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 0.5px solid var(--border); }
+  .ex-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .ex-name { font-size: 14px; color: var(--text); }
+  .ex-detail { font-size: 13px; color: var(--text-sec); font-weight: 500; text-align: right; max-width: 55%; }
+
+  .intensity-wrap { margin-top: 14px; }
+  .intensity-bar { height: 3px; background: var(--surface3); border-radius: 2px; overflow: hidden; }
+  .intensity-fill { height: 100%; border-radius: 2px; background: var(--accent); transition: width 0.6s ease; }
+  .intensity-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-top: 5px; }
+
+  /* Section label */
+  .section-label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; margin-top: 4px; }
+
+  /* Gen button */
+  .gen-btn {
+    width: 100%; padding: 14px; border-radius: var(--radius);
+    border: 0.5px solid var(--accent-border); background: var(--accent-bg);
+    color: var(--accent); font-size: 15px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin-top: 8px; font-family: inherit; transition: all 0.15s;
+  }
+  .gen-btn:active { opacity: 0.75; transform: scale(0.98); }
+  .gen-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* Chat */
+  .chat-wrap { display: flex; flex-direction: column; height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 120px); }
+  .chat-msgs { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 10px; padding: 4px 0; }
+  .msg { display: flex; flex-direction: column; max-width: 88%; }
+  .msg.user { align-self: flex-end; align-items: flex-end; }
+  .msg.ai { align-self: flex-start; }
+  .bubble { padding: 10px 14px; border-radius: 16px; font-size: 15px; line-height: 1.5; }
+  .msg.user .bubble { background: var(--accent); color: white; border-bottom-right-radius: 5px; }
+  .msg.ai .bubble { background: var(--surface2); color: var(--text); border: 0.5px solid var(--border); border-bottom-left-radius: 5px; }
+  .msg-time { font-size: 10px; color: var(--text-muted); margin-top: 3px; padding: 0 4px; }
+
+  .chat-input-area {
+    display: flex; gap: 8px; padding-top: 12px;
+    border-top: 0.5px solid var(--border); margin-top: 12px;
+  }
+  .chat-input {
+    flex: 1; background: var(--surface2); border: 0.5px solid var(--border-strong);
+    border-radius: 22px; padding: 11px 16px; color: var(--text);
+    font-size: 15px; font-family: inherit; resize: none; outline: none;
+    max-height: 100px; overflow-y: auto; line-height: 1.4;
+  }
+  .chat-input::placeholder { color: var(--text-muted); }
+  .chat-input:focus { border-color: var(--accent); }
+  .send-btn {
+    width: 42px; height: 42px; border-radius: 50%; border: none;
+    background: var(--accent); color: white; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    transition: all 0.15s; align-self: flex-end;
+  }
+  .send-btn i { font-size: 18px; }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .send-btn:active { transform: scale(0.92); }
+
+  /* Equipment chips */
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 20px; font-size: 12px; background: var(--surface2); border: 0.5px solid var(--border); color: var(--text-sec); }
+  .chip i { font-size: 13px; }
+
+  /* Stats */
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .stat-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
+  .stat-val { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .stat-unit { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+  .stat-lbl { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .week-dots { display: flex; gap: 6px; justify-content: space-between; margin-bottom: 16px; }
+  .wdot { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .wdot-circle { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 0.5px solid var(--border); background: var(--surface); }
+  .wdot-circle i { font-size: 16px; color: var(--text-muted); }
+  .wdot-circle.done { background: var(--green-bg); border-color: rgba(52,211,153,0.3); }
+  .wdot-circle.done i { color: var(--green); }
+  .wdot-circle.today { background: var(--accent-bg); border-color: var(--accent-border); }
+  .wdot-circle.today i { color: var(--accent); }
+  .wdot-lbl { font-size: 10px; color: var(--text-muted); font-weight: 500; }
+
+  .progress-item { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-bottom: 0.5px solid var(--border); }
+  .progress-item:last-child { border-bottom: none; }
+  .pi-header { display: flex; justify-content: space-between; align-items: center; }
+  .pi-name { font-size: 14px; color: var(--text); }
+  .pi-goal { font-size: 13px; color: var(--accent); font-weight: 500; }
+  .pi-bar { height: 3px; background: var(--surface3); border-radius: 2px; }
+  .pi-fill { height: 100%; border-radius: 2px; background: var(--accent); }
+
+  /* Loading dots */
+  @keyframes blink { 0%,80%,100%{opacity:0.2} 40%{opacity:1} }
+  .dots span { animation: blink 1.2s infinite; margin: 0 1px; }
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  /* Today empty */
+  .rest-state { text-align: center; padding: 48px 20px; }
+  .rest-state i { font-size: 48px; color: var(--text-muted); display: block; margin-bottom: 12px; }
+  .rest-state h3 { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+  .rest-state p { font-size: 14px; color: var(--text-muted); line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-icon"><i class="ti ti-trophy"></i></div>
+      <div>
+        <div class="topbar-title">Mein Trainingsplan</div>
+        <div class="topbar-sub">Fortgeschrittener · 5 Tage/Woche</div>
+      </div>
+    </div>
+    <div class="week-badge" id="week-badge">Woche 1</div>
+  </div>
+
+  <div class="scroll-area">
+    <!-- PLAN TAB -->
+    <div id="tab-plan" class="section active">
+      <div class="day-grid" id="day-grid"></div>
+      <div class="section-label">Training des Tages</div>
+      <div id="day-content"></div>
+      <button class="gen-btn" id="gen-btn" onclick="generateWeek()">
+        <i class="ti ti-sparkles"></i> Neuen Wochenplan generieren
+      </button>
+    </div>
+
+    <!-- TODAY TAB -->
+    <div id="tab-today" class="section">
+      <div id="today-content"></div>
+    </div>
+
+    <!-- COACH TAB -->
+    <div id="tab-coach" class="section">
+      <div class="chip-row">
+        <span class="chip"><i class="ti ti-barbell"></i>Klimmzugstange</span>
+        <span class="chip"><i class="ti ti-bike"></i>Indoor Rad</span>
+        <span class="chip"><i class="ti ti-bike"></i>Rennrad</span>
+        <span class="chip"><i class="ti ti-swimming"></i>Schwimmbad</span>
+        <span class="chip"><i class="ti ti-weight"></i>12 kg Kettlebell</span>
+      </div>
+      <div class="chat-wrap">
+        <div class="chat-msgs" id="chat-msgs"></div>
+        <div class="chat-input-area">
+          <div class="chat-input" id="chat-input" contenteditable="true" data-placeholder="Frag deinen Coach..." role="textbox" aria-label="Nachricht" aria-multiline="true"></div>
+          <button class="send-btn" id="send-btn" onclick="sendMessage()" aria-label="Senden"><i class="ti ti-send"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATS TAB -->
+    <div id="tab-stats" class="section">
+      <div class="section-label">Diese Woche</div>
+      <div class="week-dots" id="week-dots"></div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-val" id="stat-done">2</div><div class="stat-lbl">Trainings</div></div>
+        <div class="stat-card"><div class="stat-val">1h<span class="stat-unit">45m</span></div><div class="stat-lbl">Aktiv</div></div>
+        <div class="stat-card"><div class="stat-val" id="stat-week">1</div><div class="stat-lbl">Woche</div></div>
+      </div>
+      <div class="section-label" style="margin-top:8px">Progressionsziele</div>
+      <div class="card">
+        <div id="progress-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="showTab('plan', this)"><i class="ti ti-calendar-week"></i><span>Plan</span></button>
+    <button class="tab-btn" onclick="showTab('today', this)"><i class="ti ti-bolt"></i><span>Heute</span></button>
+    <button class="tab-btn" onclick="showTab('coach', this)"><i class="ti ti-message-circle"></i><span>Coach</span></button>
+    <button class="tab-btn" onclick="showTab('stats', this)"><i class="ti ti-chart-line"></i><span>Fortschritt</span></button>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'trainingsplan_data_v1';
+const API_KEY = 'sk-ant-DEINKEY'; // <-- hier deinen API Key eintragen
+
+const DEFAULT_PLANS = {
+  0: { sport:'run', title:'Laufen — Grundlage', duration:'45 Min', intensity:65, exercises:[
+    {name:'Aufwärmen', detail:'5 Min locker'},
+    {name:'Aerober Dauerlauf', detail:'35 Min @ Zone 2'},
+    {name:'Auslaufen', detail:'5 Min locker'},
+    {name:'Dehnen', detail:'5–10 Min'},
+  ]},
+  1: { sport:'bike', title:'Radfahren — Intervalle', duration:'60 Min', intensity:80, exercises:[
+    {name:'Einfahren', detail:'10 Min locker'},
+    {name:'VO2max Intervalle', detail:'5×4 Min @ 90% FTP'},
+    {name:'Erholung zwischen Sätzen', detail:'3 Min locker'},
+    {name:'Ausfahren', detail:'10 Min locker'},
+  ]},
+  2: { sport:'swim', title:'Schwimmen — Technik & Ausdauer', duration:'50 Min', intensity:70, exercises:[
+    {name:'Einschwimmen', detail:'200m locker'},
+    {name:'Technikübungen', detail:'4×50m Catch-up Drill'},
+    {name:'Hauptset', detail:'6×100m @ moderatem Tempo'},
+    {name:'Ausschwimmen', detail:'100m locker'},
+  ]},
+  3: { sport:'strength', title:'Krafttraining — Klimmzug & Kettlebell', duration:'50 Min', intensity:75, exercises:[
+    {name:'Klimmzüge', detail:'4×max (Ziel: 8–10)'},
+    {name:'Kettlebell Swing', detail:'4×15 @ 12 kg'},
+    {name:'Turkish Get-up', detail:'3×3 pro Seite'},
+    {name:'Klimmzug Negativ', detail:'3×5 langsam (4 Sek)'},
+    {name:'Goblet Squat', detail:'3×12 @ 12 kg'},
+  ]},
+  4: { sport:'run', title:'Laufen — Tempo', duration:'45 Min', intensity:85, exercises:[
+    {name:'Aufwärmen', detail:'10 Min locker'},
+    {name:'Tempoläufe', detail:'4×8 Min @ Tempopace'},
+    {name:'Trabpause', detail:'2 Min zwischen Sätzen'},
+    {name:'Auslaufen', detail:'5 Min locker'},
+  ]},
+};
+
+const PROGRESS_GOALS = [
+  {name:'Laufen — Wochenumfang', goal:'+10% / Woche', pct:30},
+  {name:'Radfahren — FTP', goal:'+5W / Monat', pct:20},
+  {name:'Schwimmen — Pace', goal:'–3s / 100m', pct:15},
+  {name:'Klimmzüge — Wdh.', goal:'+2 / Woche', pct:40},
+];
+
+const SPORT_ICONS = {run:'ti-run', bike:'ti-bike', swim:'ti-swimming', strength:'ti-barbell', rest:'ti-moon'};
+const SPORT_SI = {run:'si-run', bike:'si-bike', swim:'si-swim', strength:'si-strength', rest:'si-rest'};
+const DAY_NAMES = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag'];
+const DAY_SHORT = ['Mo','Di','Mi','Do','Fr'];
+
+let state = {
+  plans: {...DEFAULT_PLANS},
+  currentDay: 0,
+  week: 1,
+  doneDays: [true, true, false, false, false],
+  chatHistory: [],
+  coachInited: false,
+};
+
+function loadState() {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY);
+    if (s) {
+      const parsed = JSON.parse(s);
+      state = {...state, ...parsed};
+    }
+  } catch(e) {}
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      plans: state.plans, week: state.week, doneDays: state.doneDays
+    }));
+  } catch(e) {}
+}
+
+function showTab(tab, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  btn.classList.add('active');
+  if (tab === 'today') renderToday();
+  if (tab === 'stats') renderStats();
+  if (tab === 'coach' && !state.coachInited) { state.coachInited = true; initChat(); }
+}
+
+// Day selector
+function renderDayGrid() {
+  const grid = document.getElementById('day-grid');
+  grid.innerHTML = DAY_SHORT.map((d, i) => {
+    const p = state.plans[i];
+    const active = i === state.currentDay;
+    return `<button class="day-pill${active ? ' active' : ''}" onclick="selectDay(${i})">
+      <i class="ti ${SPORT_ICONS[p.sport]}"></i>
+      <span class="day-name">${d}</span>
+    </button>`;
+  }).join('');
+}
+
+function selectDay(idx) {
+  state.currentDay = idx;
+  renderDayGrid();
+  renderDay();
+}
+
+function renderDay() {
+  const p = state.plans[state.currentDay];
+  document.getElementById('day-content').innerHTML = buildWorkoutCard(p, DAY_NAMES[state.currentDay]);
+}
+
+function buildWorkoutCard(p, dayLabel) {
+  return `<div class="card">
+    <div class="card-header">
+      <div class="sport-icon ${SPORT_SI[p.sport]}"><i class="ti ${SPORT_ICONS[p.sport]}"></i></div>
+      <div>
+        <div class="card-title">${p.title}</div>
+        <div class="card-meta">${dayLabel ? dayLabel + ' · ' : ''}${p.duration}</div>
+      </div>
+    </div>
+    <ul class="exercise-list">
+      ${p.exercises.map(e => `<li class="ex-item"><span class="ex-name">${e.name}</span><span class="ex-detail">${e.detail}</span></li>`).join('')}
+    </ul>
+    <div class="intensity-wrap">
+      <div class="intensity-bar"><div class="intensity-fill" style="width:${p.intensity}%"></div></div>
+      <div class="intensity-label"><span>Intensität</span><span>${p.intensity}%</span></div>
+    </div>
+  </div>`;
+}
+
+function renderToday() {
+  const today = new Date().getDay();
+  const dayMap = {1:0, 2:1, 3:2, 4:3, 5:4};
+  const idx = dayMap[today];
+  const el = document.getElementById('today-content');
+  if (idx === undefined) {
+    el.innerHTML = `<div class="rest-state"><i class="ti ti-moon"></i><h3>Ruhetag</h3><p>Heute ist Erholungstag. Leichtes Dehnen oder Mobility empfohlen.</p></div>`;
+    return;
+  }
+  const p = state.plans[idx];
+  el.innerHTML = `<div class="section-label">Heutiges Training</div>${buildWorkoutCard(p, DAY_NAMES[idx])}
+  <button class="gen-btn" onclick="openCoachWithPrompt('Gib mir konkrete Tipps für das heutige Training: ${p.title}')">
+    <i class="ti ti-message-circle"></i> Coach fragen
+  </button>`;
+}
+
+function renderStats() {
+  document.getElementById('week-badge').textContent = 'Woche ' + state.week;
+  document.getElementById('stat-week').textContent = state.week;
+  const done = state.doneDays.filter(Boolean).length;
+  document.getElementById('stat-done').textContent = done;
+
+  const dots = document.getElementById('week-dots');
+  dots.innerHTML = DAY_SHORT.map((d, i) => {
+    let cls = '';
+    const today = new Date().getDay();
+    const dayMap = {1:0,2:1,3:2,4:3,5:4};
+    const todayIdx = dayMap[today];
+    if (state.doneDays[i]) cls = 'done';
+    else if (i === todayIdx) cls = 'today';
+    const icon = cls === 'done' ? 'ti-check' : cls === 'today' ? 'ti-bolt' : 'ti-minus';
+    return `<div class="wdot"><div class="wdot-circle ${cls}"><i class="ti ${icon}"></i></div><span class="wdot-lbl">${d}</span></div>`;
+  }).join('');
+
+  document.getElementById('progress-list').innerHTML = PROGRESS_GOALS.map(g => `
+    <div class="progress-item">
+      <div class="pi-header"><span class="pi-name">${g.name}</span><span class="pi-goal">${g.goal}</span></div>
+      <div class="pi-bar"><div class="pi-fill" style="width:${g.pct}%"></div></div>
+    </div>`).join('');
+}
+
+// Chat
+const SYSTEM = `Du bist ein persönlicher Sportcoach. Der Nutzer ist ein fortgeschrittener Athlet, der 5 Tage/Woche trainiert (Laufen, Radfahren, Schwimmen, Krafttraining). Ausrüstung: Klimmzugstange, Indoor-Rad, Rennrad, Schwimmbad in der Nähe, 12 kg Kettlebell. Ziel: progressive Leistungssteigerung. Antworte auf Deutsch, kurz, konkret und motivierend. Maximal 3–5 Sätze.`;
+
+function initChat() {
+  addMsg('ai', 'Hey! Ich bin dein persönlicher Trainingscoach 💪 Ich kenne deine Ausrüstung und deinen Plan. Stell mir alles — Technik, Ernährung, Regeneration, wie du mehr Klimmzüge schaffst oder wann du Pausen einbauen solltest!');
+}
+
+function addMsg(role, text) {
+  const msgs = document.getElementById('chat-msgs');
+  const now = new Date().toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'});
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `<div class="bubble">${text}</div><div class="msg-time">${now}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  if (role === 'ai') state.chatHistory.push({role:'assistant', content:text});
+  else state.chatHistory.push({role:'user', content:text});
+}
+
+function addTyping() {
+  const msgs = document.getElementById('chat-msgs');
+  const div = document.createElement('div');
+  div.className = 'msg ai'; div.id = 'typing';
+  div.innerHTML = `<div class="bubble"><span class="dots"><span>●</span><span>●</span><span>●</span></span></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const text = input.textContent.trim();
+  if (!text) return;
+  input.textContent = '';
+  await callCoach(text);
+}
+
+async function callCoach(text) {
+  addMsg('user', text);
+  document.getElementById('send-btn').disabled = true;
+  addTyping();
+  try {
+    const messages = state.chatHistory.slice(-12).map(m => ({role: m.role, content: m.content}));
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system: SYSTEM,
+        messages
+      })
+    });
+    const data = await res.json();
+    document.getElementById('typing')?.remove();
+    const reply = data.content?.[0]?.text || 'Ups, da ist etwas schiefgelaufen. Versuch es nochmal!';
+    addMsg('ai', reply);
+  } catch(e) {
+    document.getElementById('typing')?.remove();
+    addMsg('ai', 'Kein Netz oder API-Fehler. Bitte prüfe deine Verbindung.');
+  }
+  document.getElementById('send-btn').disabled = false;
+}
+
+function openCoachWithPrompt(prompt) {
+  document.querySelector('.tab-btn:nth-child(3)').click();
+  if (!state.coachInited) { state.coachInited = true; initChat(); }
+  setTimeout(() => callCoach(prompt), 300);
+}
+
+// Generate new week
+async function generateWeek() {
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="dots"><span>●</span><span>●</span><span>●</span></span>';
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system: 'Du bist ein Sportcoach. Antworte NUR mit einem JSON-Objekt, ohne Markdown, ohne Backticks, ohne Erklärungen.',
+        messages: [{role:'user', content:`Erstelle einen abwechslungsreichen 5-Tage Trainingsplan für einen fortgeschrittenen Athleten. Sport: Laufen, Radfahren, Schwimmen, Krafttraining. Ausrüstung: Klimmzugstange, Indoor-Rad, Rennrad, Schwimmbad, 12 kg Kettlebell. Woche ${state.week + 1} (progressiv aufbauend). Antworte NUR mit diesem JSON-Format (sport muss eines von: run, bike, swim, strength sein): {"0":{"sport":"run","title":"Laufen — Grundlage","duration":"45 Min","intensity":65,"exercises":[{"name":"Aufwärmen","detail":"5 Min locker"}]},"1":{...},"2":{...},"3":{...},"4":{...}}`}]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content?.[0]?.text || '{}';
+    const clean = raw.replace(/```json|```/g,'').trim();
+    const newPlan = JSON.parse(clean);
+    Object.assign(state.plans, newPlan);
+    state.week += 1;
+    state.doneDays = [false,false,false,false,false];
+    saveState();
+    renderDayGrid();
+    renderDay();
+    document.getElementById('week-badge').textContent = 'Woche ' + state.week;
+  } catch(e) {
+    alert('Generierung fehlgeschlagen. Prüfe deine API-Verbindung.');
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<i class="ti ti-sparkles"></i> Neuen Wochenplan generieren';
+}
+
+// Input handling
+document.getElementById('chat-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+document.getElementById('chat-input').addEventListener('input', function() {
+  const empty = !this.textContent.trim();
+  this.style.color = empty ? '' : 'var(--text)';
+});
+
+// Service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// Init
+loadState();
+renderDayGrid();
+renderDay();
+renderStats();
+</script>
+</body>
+</html>
